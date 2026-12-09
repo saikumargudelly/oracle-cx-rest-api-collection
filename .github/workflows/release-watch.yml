@@ -159,7 +159,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            --title "Oracle CX REST API Workbench ${GITHUB_REF_NAME}" \
+            --title "${GITHUB_REF_NAME} — Oracle CX REST API Workbench" \
             --notes-file RELEASE_NOTES.md \
             oracle-cx.postman_collection.json \
             oracle-cx.postman_environment.json
