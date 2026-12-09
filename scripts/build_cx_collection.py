@@ -475,7 +475,6 @@ def main() -> None:
             "name": "Oracle CX Sales & B2B Service REST API",
             "version": "2026.09.30",
             "collectionVersion": "26D",
-            "appVersion": "v1.0.0",
             "generatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "totalModules": len(modules),
             "totalEndpoints": total_endpoints,

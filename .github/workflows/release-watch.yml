@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - 'v*'
+      - '[0-9][0-9][A-D]*'
 
 permissions:
   contents: write
@@ -88,11 +88,11 @@ jobs:
               '   ```bash',
               '   python3 -m py_compile serve.py && node --check docs/app.js && python3 serve.py',
               '   ```',
-              '4. Commit and cut a new release tag:',
+              '4. Commit and cut a new quarterly release tag:',
               '   ```bash',
               '   git add docs/cx-collection.json oracle-cx.postman_collection.json oracle-cx.postman_environment.json',
               `   git commit -m "chore: update CX collection to ${upstream}"`,
-              '   git tag v1.1.0 && git push origin main --tags',
+              `   git tag ${upstream} && git push origin main && git push origin ${upstream}`,
               '   ```'
             ].join('\n');
 
@@ -123,7 +123,7 @@ jobs:
             }
 
   publish-release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

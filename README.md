@@ -57,14 +57,14 @@ This repository includes a release-tracking GitHub Actions workflow ([.github/wo
 
 - **Weekly Release Monitor:** Runs every Monday at `06:00 UTC` (and on manual `workflow_dispatch`) to compare Oracle's public CX Sales & B2B Service REST API documentation against `collectionVersion` in `docs/cx-collection.json`. When a newer Oracle CX release (e.g., `27A`) is detected, it opens or updates a `release-alert` GitHub Issue mentioning `@saikumargudelly`.
 - **In-App Check Updates:** Click **Check Updates** in the workbench header to query the GitHub Releases API on demand (no automatic external requests on page load).
-- **Cutting a New Release Tag:**
+- **Cutting a New Quarterly Release Tag:**
   ```bash
   python3 scripts/build_cx_collection.py
   git add docs/cx-collection.json oracle-cx.postman_collection.json oracle-cx.postman_environment.json
-  git commit -m "chore: update CX collection"
-  git tag v1.1.0 && git push origin main --tags
+  git commit -m "chore: update CX collection to 26D"
+  git tag 26D && git push origin 26D
   ```
-  Pushing a `v*` tag automatically publishes a GitHub Release with module/endpoint stats and attaches the Postman collection & environment exports.
+  Pushing a quarterly release tag (`26D`, `26D.1`, `27A`, etc.) automatically publishes a GitHub Release with module/endpoint stats and attaches the Postman collection & environment exports.
 
 ## Security & Privacy
 

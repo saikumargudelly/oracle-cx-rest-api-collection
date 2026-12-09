@@ -1066,15 +1066,17 @@
     if (persist) localStorage.setItem(STORAGE_KEYS.SPLIT_DIR, dir);
   }
 
-  function compareSemver(a, b) {
-    const parse = (v) => String(v || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+  function compareOracleRelease(a, b) {
+    const parse = (v) => {
+      const m = String(v || '').trim().toUpperCase().match(/^(\d{2})([A-D])(?:\.(\d+))?$/);
+      if (!m) return [0, 0, 0];
+      return [parseInt(m[1], 10), m[2].charCodeAt(0), parseInt(m[3] || '0', 10)];
+    };
     const pa = parse(a);
     const pb = parse(b);
-    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-      const da = pa[i] || 0;
-      const db = pb[i] || 0;
-      if (da > db) return 1;
-      if (da < db) return -1;
+    for (let i = 0; i < 3; i++) {
+      if (pa[i] > pb[i]) return 1;
+      if (pa[i] < pb[i]) return -1;
     }
     return 0;
   }
@@ -1096,8 +1098,8 @@
       }
       const data = await res.json();
       const latestTag = String(data.tag_name || '').trim();
-      const localTag = state.collection?.info?.appVersion || 'v1.0.0';
-      if (latestTag && compareSemver(latestTag, localTag) > 0) {
+      const localTag = state.collection?.info?.collectionVersion || '26D';
+      if (latestTag && compareOracleRelease(latestTag, localTag) > 0) {
         const title = String(data.name || latestTag).trim();
         els.updateBannerText.textContent = `Update available: ${latestTag} — ${title} (local: ${localTag})`;
         const safeUrl = String(data.html_url || '').startsWith('https://github.com/')
@@ -1402,9 +1404,7 @@
       const col = await fetchLocalJson('cx-collection.json');
       state.collection = col;
       if (col.info) {
-        const rel = col.info.collectionVersion || '26D';
-        const appVer = col.info.appVersion || 'v1.0.0';
-        els.versionBadge.textContent = `${rel} · ${appVer}`;
+        els.versionBadge.textContent = col.info.collectionVersion || '26D';
         if (col.info.generatedAt) {
           els.versionBadge.title = `Generated: ${col.info.generatedAt}`;
         }
