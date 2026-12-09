@@ -2,7 +2,7 @@
 
 ## 1. Architecture & Parity
 - Match the UI architecture, design tokens, layout containment, and `serve.py` launcher pattern of `oracle-fusion-rest-api-collection` and `ofsc-api-collection`.
-- Keep the repository strictly local-only: no `.github/workflows/` deployment files and no `github.io` URLs anywhere in the codebase.
+- Keep the repository strictly local-only for hosting: no GitHub Pages deployment workflows and no `github.io` URLs anywhere in the codebase. Only `.github/workflows/release-watch.yml` is permitted for release monitoring and GitHub Release/Issue alerts.
 
 ## 2. Security & Privacy
 - Keep credentials in memory/`sessionStorage` by default, and persist to `localStorage` only when the user explicitly checks the "Remember" checkbox (matching `oracle-fusion-rest-api-collection`).

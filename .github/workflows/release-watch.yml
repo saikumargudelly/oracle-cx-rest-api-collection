@@ -1,0 +1,165 @@
+name: Oracle CX Release Watch & Alert
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  check-upstream:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compare local version against Oracle CX docs
+        id: version_check
+        run: |
+          python3 - <<'PYEOF'
+          import json
+          import os
+          import re
+          import urllib.request
+
+          with open("docs/cx-collection.json", "r", encoding="utf-8") as f:
+              info = json.load(f).get("info", {})
+
+          local_rel = info.get("collectionVersion", "26D")
+          local_ver = info.get("version", "2026.09.30")
+          total_mods = info.get("totalModules", 0)
+          total_eps = info.get("totalEndpoints", 0)
+
+          upstream_rel = local_rel
+          doc_url = "https://docs.oracle.com/en/cloud/saas/sales/faaps/index.html"
+          try:
+              req = urllib.request.Request(
+                  doc_url,
+                  headers={"User-Agent": "oracle-cx-release-watch/1.0"}
+              )
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  html = resp.read().decode("utf-8", errors="ignore")
+              matches = re.findall(r"\b(2[6-9][A-D]|3[0-9][A-D])\b", html)
+              if matches:
+                  upstream_rel = sorted(set(matches))[-1]
+          except Exception as exc:
+              print(f"Upstream check warning: {exc}")
+
+          def rel_key(code: str):
+              m = re.match(r"^(\d+)([A-D])$", code.strip().upper())
+              return (int(m.group(1)), ord(m.group(2))) if m else (0, 0)
+
+          is_newer = rel_key(upstream_rel) > rel_key(local_rel)
+          print(f"Local: {local_rel} ({local_ver}), Upstream: {upstream_rel}, Newer: {is_newer}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"local_rel={local_rel}\n")
+              out.write(f"upstream_rel={upstream_rel}\n")
+              out.write(f"is_newer={'true' if is_newer else 'false'}\n")
+              out.write(f"total_mods={total_mods}\n")
+              out.write(f"total_eps={total_eps}\n")
+          PYEOF
+
+      - name: Alert @saikumargudelly on new Oracle CX release
+        if: steps.version_check.outputs.is_newer == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const upstream = '${{ steps.version_check.outputs.upstream_rel }}';
+            const localRel = '${{ steps.version_check.outputs.local_rel }}';
+            const title = `New Oracle CX Release Detected: ${upstream}`;
+            const body = [
+              `@saikumargudelly A newer Oracle CX Sales & B2B Service REST API release (**${upstream}**) was detected upstream (local workbench is on **${localRel}**).`,
+              '',
+              '### Steps to Update & Release',
+              '1. Export the latest Oracle CX OpenAPI / Postman specification into the workspace.',
+              '2. Re-run normalization:',
+              '   ```bash',
+              '   python3 scripts/build_cx_collection.py',
+              '   ```',
+              '3. Verify the local workbench:',
+              '   ```bash',
+              '   python3 -m py_compile serve.py && node --check docs/app.js && python3 serve.py',
+              '   ```',
+              '4. Commit and cut a new release tag:',
+              '   ```bash',
+              '   git add docs/cx-collection.json oracle-cx.postman_collection.json oracle-cx.postman_environment.json',
+              `   git commit -m "chore: update CX collection to ${upstream}"`,
+              '   git tag v1.1.0 && git push origin main --tags',
+              '   ```'
+            ].join('\n');
+
+            const { data: openIssues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'release-alert',
+              per_page: 20
+            });
+
+            const existing = openIssues.find((iss) => iss.title === title);
+            if (existing) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ['release-alert']
+              });
+            }
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build release notes
+        id: release_meta
+        run: |
+          python3 - <<'PYEOF'
+          import json
+          import os
+
+          with open("docs/cx-collection.json", "r", encoding="utf-8") as f:
+              info = json.load(f).get("info", {})
+
+          tag = os.environ.get("GITHUB_REF_NAME", "v1.0.0")
+          notes = (
+              f"## Oracle CX Sales & B2B Service REST API Workbench ({tag})\n\n"
+              f"- **CX Release:** {info.get('collectionVersion', '26D')} ({info.get('version', '')})\n"
+              f"- **Modules:** {info.get('totalModules', 0)}\n"
+              f"- **Endpoints:** {info.get('totalEndpoints', 0):,}\n"
+              f"- **Generated At:** {info.get('generatedAt', '')}\n\n"
+              "### Local Quick Start\n"
+              "- macOS / Linux: `python3 serve.py`\n"
+              "- Windows: `python serve.py`\n"
+          )
+          with open("RELEASE_NOTES.md", "w", encoding="utf-8") as out:
+              out.write(notes)
+          PYEOF
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "Oracle CX REST API Workbench ${GITHUB_REF_NAME}" \
+            --notes-file RELEASE_NOTES.md \
+            oracle-cx.postman_collection.json \
+            oracle-cx.postman_environment.json

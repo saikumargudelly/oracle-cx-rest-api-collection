@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src *; img-src 'self' data:; object-src 'none'; base-uri 'self';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src * https://api.github.com; img-src 'self' data:; object-src 'none'; base-uri 'self';" />
   <title>Oracle CX Sales &amp; B2B Service REST API Workbench</title>
   <link rel="icon" type="image/svg+xml" sizes="any"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cstyle%3E.b%7Bfill:%2309090B%7D.f%7Bfill:%23FAFAFA%7D@media(prefers-color-scheme:dark)%7B.b%7Bfill:%23FAFAFA%7D.f%7Bfill:%2309090B%7D%7D%3C/style%3E%3Crect class='b' width='32' height='32' rx='4'/%3E%3Cpath class='f' d='M5 7h9v3H5zm-2 3h3v4H3zm2 4h7v3H5zm6 3h3v4h-3zm-8 4h9v3H3zM19 7h10v3H19zm-2 3h3v11h-3zm5 4h7v3h-7zm4 3h3v4h-3zm-7 4h10v3H19z'/%3E%3C/svg%3E" />
@@ -35,9 +35,18 @@
           <polyline points="4 6 8 10 12 6" />
         </svg>
       </button>
+      <button id="btn-check-updates" class="btn btn-ghost btn-sm" type="button" title="Check for newer GitHub releases">Check Updates</button>
       <button id="btn-proxy-toggle" class="btn btn-ghost" type="button" title="Configure Local CORS Proxy">Proxy</button>
     </div>
   </header>
+
+  <div id="update-banner" class="update-banner hidden" role="status">
+    <span id="update-banner-text" class="mono"></span>
+    <div class="update-banner-actions">
+      <a id="update-banner-link" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer">Release Notes</a>
+      <button id="btn-dismiss-update" type="button" class="icon-btn-sm" aria-label="Dismiss">&times;</button>
+    </div>
+  </div>
 
   <div id="proxy-popover" class="proxy-popover hidden" aria-label="Local CORS Proxy">
     <div class="field-group">

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Normalize Oracle CX Sales & B2B Service Postman collection into workbench JSON and clean Postman v2.1 exports."""
 
+import datetime
 import json
 import os
 import re
@@ -473,6 +474,9 @@ def main() -> None:
         "info": {
             "name": "Oracle CX Sales & B2B Service REST API",
             "version": "2026.09.30",
+            "collectionVersion": "26D",
+            "appVersion": "v1.0.0",
+            "generatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "totalModules": len(modules),
             "totalEndpoints": total_endpoints,
         },

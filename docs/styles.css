@@ -1217,6 +1217,29 @@ input:focus, select:focus, textarea:focus {
   font-family: var(--font-mono);
 }
 
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.update-banner.hidden {
+  display: none;
+}
+
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 @media (max-width: 900px) {
   .privacy-badge { display: none; }
   .field-wide { grid-column: span 1; }

@@ -69,6 +69,11 @@
     inputFwVersion: $('input-fw-version'),
     inputProxyUrl: $('input-proxy-url'),
     btnProxyToggle: $('btn-proxy-toggle'),
+    btnCheckUpdates: $('btn-check-updates'),
+    updateBanner: $('update-banner'),
+    updateBannerText: $('update-banner-text'),
+    updateBannerLink: $('update-banner-link'),
+    btnDismissUpdate: $('btn-dismiss-update'),
     proxyPopover: $('proxy-popover'),
     btnAdvancedConn: $('btn-advanced-conn'),
     advancedConnFields: $('advanced-conn-fields'),
@@ -1061,6 +1066,56 @@
     if (persist) localStorage.setItem(STORAGE_KEYS.SPLIT_DIR, dir);
   }
 
+  function compareSemver(a, b) {
+    const parse = (v) => String(v || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+    const pa = parse(a);
+    const pb = parse(b);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const da = pa[i] || 0;
+      const db = pb[i] || 0;
+      if (da > db) return 1;
+      if (da < db) return -1;
+    }
+    return 0;
+  }
+
+  async function checkForUpdates() {
+    els.btnCheckUpdates.disabled = true;
+    const prevText = els.btnCheckUpdates.textContent;
+    els.btnCheckUpdates.textContent = 'Checking...';
+    try {
+      const res = await fetch('https://api.github.com/repos/saikumargudelly/oracle-cx-rest-api-collection/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (res.status === 404) {
+        toast('No published GitHub releases yet');
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const latestTag = String(data.tag_name || '').trim();
+      const localTag = state.collection?.info?.appVersion || 'v1.0.0';
+      if (latestTag && compareSemver(latestTag, localTag) > 0) {
+        const title = String(data.name || latestTag).trim();
+        els.updateBannerText.textContent = `Update available: ${latestTag} — ${title} (local: ${localTag})`;
+        const safeUrl = String(data.html_url || '').startsWith('https://github.com/')
+          ? data.html_url
+          : 'https://github.com/saikumargudelly/oracle-cx-rest-api-collection/releases';
+        els.updateBannerLink.href = safeUrl;
+        els.updateBanner.classList.remove('hidden');
+      } else {
+        toast(`Up to date (${localTag})`);
+      }
+    } catch (_) {
+      toast('Unable to check updates (offline or rate-limited)');
+    } finally {
+      els.btnCheckUpdates.textContent = prevText;
+      els.btnCheckUpdates.disabled = false;
+    }
+  }
+
   function bindEvents() {
     document.querySelectorAll('.pw-form').forEach((form) => {
       form.addEventListener('submit', (e) => e.preventDefault());
@@ -1078,6 +1133,11 @@
 
     els.btnProxyToggle.addEventListener('click', () => {
       els.proxyPopover.classList.toggle('hidden');
+    });
+
+    els.btnCheckUpdates.addEventListener('click', checkForUpdates);
+    els.btnDismissUpdate.addEventListener('click', () => {
+      els.updateBanner.classList.add('hidden');
     });
 
     els.btnAdvancedConn.addEventListener('click', () => {
@@ -1341,8 +1401,13 @@
     try {
       const col = await fetchLocalJson('cx-collection.json');
       state.collection = col;
-      if (col.info?.version) {
-        els.versionBadge.textContent = col.info.version.split('.')[0];
+      if (col.info) {
+        const rel = col.info.collectionVersion || '26D';
+        const appVer = col.info.appVersion || 'v1.0.0';
+        els.versionBadge.textContent = `${rel} · ${appVer}`;
+        if (col.info.generatedAt) {
+          els.versionBadge.title = `Generated: ${col.info.generatedAt}`;
+        }
       }
 
       state.endpoints = ingestNormalizedCollection(col);
