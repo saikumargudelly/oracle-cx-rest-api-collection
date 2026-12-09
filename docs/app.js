@@ -534,11 +534,62 @@
     return btn;
   }
 
-  function populateModuleItems(itemsWrap, eps, cap = Infinity) {
+  function buildSubfolderTree(eps) {
+    const root = { name: '', directEndpoints: [], children: new Map(), totalCount: 0 };
+    for (const ep of eps) {
+      root.totalCount++;
+      const parts = (ep.category || '').split(' / ').map((s) => s.trim()).filter(Boolean);
+      let cur = root;
+      for (const part of parts) {
+        if (!cur.children.has(part)) {
+          cur.children.set(part, { name: part, directEndpoints: [], children: new Map(), totalCount: 0 });
+        }
+        cur = cur.children.get(part);
+        cur.totalCount++;
+      }
+      cur.directEndpoints.push(ep);
+    }
+    return root;
+  }
+
+  function populateTreeNode(itemsWrap, node, autoExpand = false, cap = Infinity) {
     if (itemsWrap.dataset.rendered === 'true') return;
     itemsWrap.dataset.rendered = 'true';
-    const limit = Math.min(eps.length, cap);
     const frag = document.createDocumentFragment();
+
+    for (const [subName, subNode] of node.children.entries()) {
+      const subGroup = document.createElement('div');
+      subGroup.className = 'cat-group';
+      subGroup.dataset.folder = subName;
+
+      const subHeader = document.createElement('button');
+      subHeader.type = 'button';
+      subHeader.className = 'cat-header sub-header';
+      subHeader.innerHTML = `<span class="cat-label">&#9656; ${escapeHtml(subName)}</span><span class="cat-count">${escapeHtml(subNode.totalCount)}</span>`;
+
+      const subItems = document.createElement('div');
+      subItems.className = 'cat-items';
+      if (!autoExpand) subItems.classList.add('hidden');
+      if (autoExpand) {
+        populateTreeNode(subItems, subNode, autoExpand, cap);
+      }
+
+      subHeader.addEventListener('click', () => {
+        if (subItems.dataset.rendered !== 'true') {
+          populateTreeNode(subItems, subNode, false, cap);
+        }
+        subItems.classList.toggle('hidden');
+      });
+
+      subGroup._node = subNode;
+      subGroup._itemsWrap = subItems;
+      subGroup.appendChild(subHeader);
+      subGroup.appendChild(subItems);
+      frag.appendChild(subGroup);
+    }
+
+    const eps = node.directEndpoints;
+    const limit = Math.min(eps.length, cap);
     for (let i = 0; i < limit; i++) {
       frag.appendChild(createEndpointButton(eps[i]));
     }
@@ -602,7 +653,11 @@
       const itemsWrap = document.createElement('div');
       itemsWrap.className = 'cat-items';
       headerBtn.addEventListener('click', () => itemsWrap.classList.toggle('hidden'));
-      populateModuleItems(itemsWrap, filteredCustom);
+      const customFrag = document.createDocumentFragment();
+      for (const ep of filteredCustom) {
+        customFrag.appendChild(createEndpointButton(ep));
+      }
+      itemsWrap.appendChild(customFrag);
 
       customGroup.appendChild(headerRow);
       customGroup.appendChild(itemsWrap);
@@ -619,25 +674,26 @@
       const headerBtn = document.createElement('button');
       headerBtn.type = 'button';
       headerBtn.className = 'cat-header';
-      headerBtn.innerHTML = `<span>&#9656; ${escapeHtml(catName)}</span><span class="cat-count">${escapeHtml(eps.length)}</span>`;
+      headerBtn.innerHTML = `<span class="cat-label">&#9656; ${escapeHtml(catName)}</span><span class="cat-count">${escapeHtml(eps.length)}</span>`;
 
       const itemsWrap = document.createElement('div');
       itemsWrap.className = 'cat-items';
       if (!shouldAutoExpand) itemsWrap.classList.add('hidden');
 
+      const treeNode = buildSubfolderTree(eps);
       const cap = q ? SEARCH_MODULE_CAP : Infinity;
       if (shouldAutoExpand) {
-        populateModuleItems(itemsWrap, eps, cap);
+        populateTreeNode(itemsWrap, treeNode, true, cap);
       }
 
       headerBtn.addEventListener('click', () => {
         if (itemsWrap.dataset.rendered !== 'true') {
-          populateModuleItems(itemsWrap, eps, cap);
+          populateTreeNode(itemsWrap, treeNode, false, cap);
         }
         itemsWrap.classList.toggle('hidden');
       });
 
-      groupEl._eps = eps;
+      groupEl._node = treeNode;
       groupEl._itemsWrap = itemsWrap;
       groupEl.appendChild(headerBtn);
       groupEl.appendChild(itemsWrap);
@@ -654,19 +710,35 @@
       history.replaceState(null, '', `#endpoint=${encodeURIComponent(ep.id)}`);
     }
 
-    // Lazily populate module DOM if not yet rendered
-    const modEl = Array.from(els.collectionTree.querySelectorAll('.cat-group')).find(
+    // Lazily populate module & subfolder DOM along ep.category path
+    const modEl = Array.from(els.collectionTree.children).find(
       (g) => g.dataset.module === ep.topCategory
     );
-    if (modEl && modEl._itemsWrap && modEl._itemsWrap.dataset.rendered !== 'true') {
-      populateModuleItems(modEl._itemsWrap, modEl._eps || []);
+    if (modEl && modEl._itemsWrap) {
+      if (modEl._itemsWrap.dataset.rendered !== 'true') {
+        populateTreeNode(modEl._itemsWrap, modEl._node);
+      }
+      modEl._itemsWrap.classList.remove('hidden');
+      let curWrap = modEl._itemsWrap;
+      const parts = (ep.category || '').split(' / ').map((s) => s.trim()).filter(Boolean);
+      for (const part of parts) {
+        const subEl = Array.from(curWrap.children).find(
+          (g) => g.classList?.contains('cat-group') && g.dataset.folder === part
+        );
+        if (!subEl || !subEl._itemsWrap) break;
+        if (subEl._itemsWrap.dataset.rendered !== 'true') {
+          populateTreeNode(subEl._itemsWrap, subEl._node);
+        }
+        subEl._itemsWrap.classList.remove('hidden');
+        curWrap = subEl._itemsWrap;
+      }
     }
 
     document.querySelectorAll('.ep-item.active').forEach((el) => el.classList.remove('active'));
     const activeBtn = els.collectionTree.querySelector(`.ep-item[data-id="${CSS.escape(ep.id)}"]`);
     if (activeBtn) {
       activeBtn.classList.add('active');
-      activeBtn.closest('.cat-items')?.classList.remove('hidden');
+      activeBtn.scrollIntoView({ block: 'nearest' });
     }
 
     const isCustom = Boolean(ep.isCustom);

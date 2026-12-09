@@ -541,6 +541,22 @@ input:focus, select:focus, textarea:focus {
   background: var(--surface-hover);
 }
 
+.cat-header.sub-header {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.cat-header.sub-header:hover {
+  color: var(--text);
+}
+
+.cat-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .cat-count {
   font-family: var(--font-mono);
   font-size: 11px;
