@@ -1,0 +1,5 @@
+.DS_Store
+__pycache__/
+*.pyc
+Oracle_CX_Sales_B2B_Service_REST_API_2026.postman_collection.json
+Oracle_CX_Sales_B2B_Service_Environment.postman_environment.json

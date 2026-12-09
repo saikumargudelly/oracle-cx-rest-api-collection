@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src *; img-src 'self' data:; object-src 'none'; base-uri 'self';" />
+  <title>Oracle CX Sales &amp; B2B Service REST API Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="top-progress" class="top-progress" aria-hidden="true"></div>
+
+  <header class="header">
+    <div class="header-left">
+      <button id="sidebar-toggle" class="btn btn-ghost btn-sm" title="Toggle Sidebar ([)" aria-label="Toggle Sidebar">
+        Sidebar <kbd class="kbd-inline">[</kbd>
+      </button>
+      <span class="brand-title">Oracle CX API Workbench</span>
+      <span id="version-badge" class="version-badge">2026</span>
+      <span class="privacy-badge">100% Client-Side</span>
+    </div>
+
+    <div class="header-right">
+      <button id="conn-pill" class="conn-pill" type="button" aria-expanded="false">
+        <span id="conn-status-dot" class="status-dot status-idle"></span>
+        <span id="conn-pod-label" class="mono">Not configured</span>
+        <span class="sep">&middot;</span>
+        <span id="conn-auth-label" class="mono">Basic</span>
+        <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="4 6 8 10 12 6" />
+        </svg>
+      </button>
+      <button id="btn-proxy-toggle" class="btn btn-ghost" type="button" title="Configure Local CORS Proxy">Proxy</button>
+    </div>
+  </header>
+
+  <div id="proxy-popover" class="proxy-popover hidden" aria-label="Local CORS Proxy">
+    <div class="field-group">
+      <label for="input-proxy-url">Local CORS Proxy URL</label>
+      <input id="input-proxy-url" type="text" class="mono" placeholder="http://localhost:8010/proxy" autocomplete="off" spellcheck="false" />
+    </div>
+  </div>
+
+  <section id="conn-drawer" class="conn-drawer hidden" aria-label="Connection and Authentication">
+    <div class="conn-row">
+      <div class="field-group field-url">
+        <label for="input-base-url">Base URL</label>
+        <input id="input-base-url" type="text" class="mono" placeholder="fa-xxxx-dev1 or https://your-pod.fa.ocs.oraclecloud.com" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <div class="field-group field-auth">
+        <label>Auth</label>
+        <div class="segmented" role="group" aria-label="Authentication Mode">
+          <button id="auth-mode-basic" type="button" class="seg-btn active" data-auth="basic">Basic</button>
+          <button id="auth-mode-bearer" type="button" class="seg-btn" data-auth="bearer">Bearer</button>
+        </div>
+      </div>
+
+      <div id="basic-fields" class="auth-fields">
+        <div class="field-group field-user">
+          <label for="input-username">Username</label>
+          <input id="input-username" type="text" class="mono" placeholder="Username" autocomplete="off" />
+        </div>
+        <div class="field-group field-pw">
+          <label for="input-password">Password</label>
+          <form class="pw-form" style="display:contents">
+            <div class="pw-input-box">
+              <input id="input-password" type="password" class="mono" placeholder="Password" autocomplete="off" />
+              <span id="btn-toggle-pw" role="button" tabindex="0" class="pw-eye-icon" title="Show/Hide Password" aria-label="Show/Hide Password">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" />
+                  <circle cx="8" cy="8" r="2" />
+                </svg>
+              </span>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="bearer-fields" class="auth-fields hidden">
+        <div class="field-group field-token">
+          <label for="input-bearer">Token</label>
+          <form class="pw-form" style="display:contents">
+            <div class="pw-input-box">
+              <input id="input-bearer" type="password" class="mono" placeholder="Paste Bearer token" autocomplete="off" />
+              <span id="btn-toggle-bearer" role="button" tabindex="0" class="pw-eye-icon" title="Show/Hide Token" aria-label="Show/Hide Token">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z" />
+                  <circle cx="8" cy="8" r="2" />
+                </svg>
+              </span>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="advanced-conn-fields" class="auth-fields hidden">
+        <div class="field-group field-sm">
+          <label for="input-version">Version</label>
+          <input id="input-version" type="text" class="mono" value="latest" />
+        </div>
+
+        <div class="field-group field-xs">
+          <label for="input-fw-version">FW</label>
+          <input id="input-fw-version" type="text" class="mono" value="4" />
+        </div>
+      </div>
+
+      <div class="conn-inline-actions">
+        <button id="btn-advanced-conn" type="button" class="btn btn-secondary">Advanced</button>
+        <button id="btn-test-conn" type="button" class="btn btn-secondary">Test</button>
+        <label class="checkbox-label">
+          <input id="chk-remember" type="checkbox" />
+          <span>Remember</span>
+        </label>
+        <button id="btn-clear-creds" type="button" class="btn btn-ghost">Clear</button>
+        <span id="test-conn-result" class="mono test-result"></span>
+      </div>
+    </div>
+  </section>
+
+  <main id="workbench" class="workbench split-vertical">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="segmented sidebar-tabs" role="tablist" aria-label="Sidebar View">
+          <button id="tab-sidebar-collection" type="button" class="seg-btn active" data-view="collection">Collection</button>
+          <button id="tab-sidebar-history" type="button" class="seg-btn" data-view="history">History (<span id="history-count">0</span>)</button>
+        </div>
+        <div class="search-row">
+          <div class="search-wrap">
+            <input id="sidebar-search" type="text" placeholder="Filter endpoints, paths, methods..." autocomplete="off" spellcheck="false" />
+            <kbd class="kbd-hint">/</kbd>
+          </div>
+          <button id="btn-new-ep" type="button" class="btn btn-secondary" title="New Request (Alt+N)">+ New</button>
+        </div>
+        <div class="sidebar-meta">
+          <span id="endpoint-count" class="mono">0 endpoints</span>
+          <button id="btn-collapse-all" type="button" class="link-btn">Collapse all</button>
+        </div>
+      </div>
+      <nav id="collection-tree" class="collection-tree" aria-label="API Endpoints"></nav>
+      <div id="history-panel" class="history-panel hidden" aria-label="Request History">
+        <div id="history-list" class="history-list"></div>
+        <div class="history-footer">
+          <span class="muted-label">Stored locally in browser storage (max 20 runs).</span>
+          <button id="btn-clear-history" type="button" class="btn btn-ghost btn-sm">Clear History</button>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <a href="https://saikumargudelly.is-a.dev/" target="_blank" rel="noopener noreferrer" class="sidebar-footer-link mono">Saikumar Gudelly</a>
+      </div>
+    </aside>
+
+    <div id="splitter-sidebar" class="splitter splitter-v" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+    <section id="workspace" class="workspace">
+      <div id="request-pane" class="pane request-pane">
+        <div class="request-bar">
+          <span id="req-method-badge" class="method-badge method-get">GET</span>
+          <select id="req-method-select" class="method-select mono hidden" aria-label="HTTP Method">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PATCH">PATCH</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+          <div id="req-url-display" class="req-url-display mono" title="Live resolved URL">Select an endpoint from the sidebar</div>
+          <input id="req-url-input" type="text" class="req-url-input mono hidden" placeholder="{{base_url}}/crmRestApi/resources/..." autocomplete="off" spellcheck="false" />
+          <button id="btn-send" type="button" class="btn btn-primary" disabled>
+            Send <kbd class="kbd-inline">&#8984;&#8629;</kbd>
+          </button>
+          <button id="btn-code-drawer" type="button" class="btn btn-secondary" disabled>Code</button>
+        </div>
+
+        <div id="req-meta-bar" class="req-meta-bar hidden">
+          <div class="req-meta-left">
+            <span id="req-title" class="req-title"></span>
+            <input id="req-title-input" type="text" class="req-title-input hidden" autocomplete="off" />
+          </div>
+          <div class="req-meta-right">
+            <span id="req-category" class="req-category mono"></span>
+            <button id="btn-delete-ep" type="button" class="btn btn-ghost btn-sm btn-danger hidden">Delete</button>
+          </div>
+        </div>
+
+        <div class="tabs-bar" role="tablist">
+          <button class="tab-btn active" data-tab="path" role="tab">Path Params <span id="badge-path" class="tab-count">0</span></button>
+          <button class="tab-btn" data-tab="query" role="tab">Query Params <span id="badge-query" class="tab-count">0</span></button>
+          <button class="tab-btn" data-tab="headers" role="tab">Headers <span id="badge-headers" class="tab-count">0</span></button>
+          <button class="tab-btn" data-tab="body" role="tab">Body</button>
+          <button class="tab-btn" data-tab="docs" role="tab">Docs</button>
+        </div>
+
+        <div class="tab-panels">
+          <div id="tab-path" class="tab-panel active">
+            <div id="path-params-list" class="kv-list"></div>
+          </div>
+          <div id="tab-query" class="tab-panel">
+            <div class="body-toolbar">
+              <span class="mono muted-label">Query Parameters</span>
+              <button id="btn-add-query-param" type="button" class="btn btn-ghost btn-sm">+ Add Query Param</button>
+            </div>
+            <div id="query-params-list" class="kv-list"></div>
+          </div>
+          <div id="tab-headers" class="tab-panel">
+            <div id="headers-list" class="kv-list"></div>
+          </div>
+          <div id="tab-body" class="tab-panel">
+            <div class="body-toolbar">
+              <span class="mono muted-label">application/vnd.oracle.adf.resourceitem+json</span>
+              <button id="btn-prettify-json" type="button" class="btn btn-ghost btn-sm">Prettify JSON</button>
+            </div>
+            <textarea id="req-body-editor" class="code-editor mono" spellcheck="false" placeholder="{ }"></textarea>
+          </div>
+          <div id="tab-docs" class="tab-panel">
+            <div id="req-docs-content" class="docs-content"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="splitter-panes" class="splitter splitter-v" role="separator" aria-orientation="vertical" tabindex="0"></div>
+
+      <div id="response-pane" class="pane response-pane">
+        <div class="pane-header">
+          <div class="pane-header-left">
+            <span class="pane-title">Response</span>
+            <span id="res-status-badge" class="status-pill hidden"></span>
+            <span id="res-latency" class="mono metric hidden"></span>
+            <span id="res-size" class="mono metric hidden"></span>
+          </div>
+          <div class="pane-header-right">
+            <button id="btn-split-toggle" type="button" class="btn btn-ghost btn-sm" title="Toggle Horizontal / Vertical Split">
+              Split: Horizontal
+            </button>
+            <button id="btn-copy-res" type="button" class="btn btn-ghost btn-sm" disabled>Copy</button>
+            <button id="btn-download-res" type="button" class="btn btn-ghost btn-sm" disabled>Download</button>
+          </div>
+        </div>
+
+        <div class="tabs-bar res-tabs-bar" role="tablist">
+          <button class="res-tab-btn active" data-res-tab="body" role="tab">Body</button>
+          <button class="res-tab-btn" data-res-tab="headers" role="tab">Headers <span id="badge-res-headers" class="tab-count">0</span></button>
+        </div>
+
+        <div id="cors-banner" class="cors-banner hidden" role="alert">
+          <div class="cors-banner-header">
+            <span class="cors-title">Browser CORS Blocked Request</span>
+            <button id="btn-dismiss-cors" type="button" class="icon-btn-sm" aria-label="Dismiss">&times;</button>
+          </div>
+          <p class="cors-desc">
+            Oracle CX Cloud blocked the direct browser request. Use a local CORS proxy or configure <code>ORA_CORS_ORIGINS</code>:
+          </p>
+          <div class="cors-options">
+            <div class="cors-option">
+              <div class="cors-option-label">1. Local CORS Proxy</div>
+              <div class="cors-cmd-row">
+                <code id="cors-proxy-cmd" class="mono">npx local-cors-proxy --proxyUrl https://your-pod.fa.ocs.oraclecloud.com --port 8010</code>
+                <button id="btn-copy-proxy-cmd" type="button" class="btn btn-ghost btn-sm">Copy</button>
+              </div>
+              <button id="btn-use-proxy-retry" type="button" class="btn btn-secondary btn-sm">Set Proxy to http://localhost:8010/proxy &amp; Retry</button>
+            </div>
+            <div class="cors-option">
+              <div class="cors-option-label">2. Local Launcher or Oracle CX Admin</div>
+              <p class="cors-admin-note">
+                Run <code>python3 serve.py</code> (macOS/Linux) or <code>python serve.py</code> (Windows) locally, or add <code id="cors-origin-text">your origin</code> to <code>ORA_CORS_ORIGINS</code> and enable <code>CORS_ACCESS_CONTROL_ALLOW_CREDENTIALS</code>.
+              </p>
+            </div>
+            <div class="cors-option">
+              <button id="btn-cors-copy-curl" type="button" class="btn btn-ghost btn-sm">Copy cURL Snippet Instead</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="response-body-wrap" class="response-body-wrap">
+          <div id="res-tab-body" class="res-tab-panel active">
+            <div id="response-empty" class="empty-state">
+              <p class="mono">Send a request to view the response.</p>
+            </div>
+            <pre id="response-viewer" class="json-viewer mono hidden"></pre>
+          </div>
+          <div id="res-tab-headers" class="res-tab-panel">
+            <div id="res-headers-list" class="kv-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="code-drawer" class="code-drawer hidden" aria-label="Code Snippets">
+    <div class="code-drawer-header">
+      <div class="segmented" role="tablist">
+        <button class="seg-btn active" data-lang="curl">cURL</button>
+        <button class="seg-btn" data-lang="fetch">JavaScript</button>
+        <button class="seg-btn" data-lang="python">Python</button>
+      </div>
+      <div class="code-drawer-actions">
+        <button id="btn-copy-code" type="button" class="btn btn-secondary btn-sm">Copy</button>
+        <button id="btn-close-code" type="button" class="icon-btn-sm" aria-label="Close">&times;</button>
+      </div>
+    </div>
+    <pre id="code-snippet-pre" class="code-snippet-pre mono"></pre>
+  </aside>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
