@@ -494,10 +494,26 @@ def main() -> None:
     with open(OUT_WORKBENCH_JSON, "w", encoding="utf-8") as f:
         json.dump(workbench_payload, f, separators=(",", ":"), ensure_ascii=False)
 
-    # Generate clean Postman v2.1 collection grouped by the normalized modules
+    # Generate clean Postman v2.1 collection grouped by the normalized modules with nested subfolders
+    def insert_nested(root_node: dict, parts: list[str], item_obj: dict) -> None:
+        cur = root_node
+        for part in parts:
+            children = cur.setdefault("_folders", {})
+            if part not in children:
+                children[part] = {"name": part, "_folders": {}, "_requests": []}
+            cur = children[part]
+        cur["_requests"].append(item_obj)
+
+    def serialize_node(node: dict) -> list:
+        out = []
+        for sub in node.get("_folders", {}).values():
+            out.append({"name": sub["name"], "item": serialize_node(sub)})
+        out.extend(node.get("_requests", []))
+        return out
+
     postman_items = []
     for mod in modules:
-        cat_groups: dict[str, list] = {}
+        mod_root = {"_folders": {}, "_requests": []}
         for ep in mod["endpoints"]:
             pm_url_raw = ep["url"]
             enabled_q = [q for q in ep["queryParams"] if q.get("enabled")]
@@ -542,14 +558,10 @@ def main() -> None:
             if ep.get("body"):
                 pm_req["body"] = {"mode": "raw", "raw": ep["body"], "options": {"raw": {"language": "json"}}}
 
-            cat_groups.setdefault(ep["category"], []).append(
-                {"name": ep["name"], "request": pm_req, "response": []}
-            )
+            parts = [p.strip() for p in ep["category"].split(" / ") if p.strip()]
+            insert_nested(mod_root, parts, {"name": ep["name"], "request": pm_req, "response": []})
 
-        mod_children = [
-            {"name": cat_name, "item": items} for cat_name, items in cat_groups.items()
-        ]
-        postman_items.append({"name": mod["name"], "item": mod_children})
+        postman_items.append({"name": mod["name"], "item": serialize_node(mod_root)})
 
     postman_col = {
         "info": {
