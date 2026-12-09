@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Normalize Oracle CX Sales & B2B Service Postman collection into workbench JSON and clean Postman v2.1 exports."""
 
+import argparse
 import datetime
 import json
 import os
@@ -409,7 +410,22 @@ def extract_body(req: dict) -> str:
 
 
 def main() -> None:
-    with open(SRC_COLLECTION, "r", encoding="utf-8") as f:
+    parser = argparse.ArgumentParser(
+        description="Normalize Oracle CX Sales & B2B Service API spec into workbench JSON and nested Postman v2.1 exports."
+    )
+    parser.add_argument(
+        "--input",
+        default=SRC_COLLECTION,
+        help="Path to source Postman v2.1 or OpenAPI 3.0 JSON file.",
+    )
+    parser.add_argument(
+        "--release",
+        default="26D",
+        help="Oracle CX quarterly release code (e.g., 26D, 27A).",
+    )
+    args = parser.parse_args()
+
+    with open(args.input, "r", encoding="utf-8") as f:
         src = json.load(f)
 
     modules_map: dict[str, list] = {}
@@ -455,10 +471,34 @@ def main() -> None:
 
         modules_map.setdefault(module_name, []).append(ep)
 
-    for top_item in src.get("item", []):
-        top_name = top_item.get("name") or "General"
-        mod_name = map_folder_to_module(top_name)
-        walk(top_item, mod_name, [])
+    if "openapi" in src or "paths" in src:
+        # Support OpenAPI 3.0 JSON directly for future quarterly scrapes
+        for path_str, path_item in (src.get("paths") or {}).items():
+            if not isinstance(path_item, dict):
+                continue
+            for http_method in ("get", "post", "patch", "put", "delete"):
+                op = path_item.get(http_method)
+                if not isinstance(op, dict):
+                    continue
+                tags = op.get("tags") or ["General"]
+                top_name = tags[0]
+                mod_name = map_folder_to_module(top_name)
+                sub_parts = [t.strip() for t in tags if t.strip()]
+                pseudo_node = {
+                    "name": op.get("summary") or op.get("operationId") or f"{http_method.upper()} {path_str}",
+                    "request": {
+                        "method": http_method.upper(),
+                        "header": [],
+                        "url": {"raw": f"{{{{base_url}}}}{path_str}", "query": [], "variable": []},
+                        "description": op.get("description") or op.get("summary") or "",
+                    },
+                }
+                walk(pseudo_node, mod_name, sub_parts)
+    else:
+        for top_item in src.get("item", []):
+            top_name = top_item.get("name") or "General"
+            mod_name = map_folder_to_module(top_name)
+            walk(top_item, mod_name, [])
 
     ordered_module_names = [r[0] for r in MODULE_RULES] + ["Setup, Metadata & Integration"]
     modules = []
@@ -473,8 +513,8 @@ def main() -> None:
     workbench_payload = {
         "info": {
             "name": "Oracle CX Sales & B2B Service REST API",
-            "version": "2026.09.30",
-            "collectionVersion": "26D",
+            "version": (src.get("info") or {}).get("version") or "2026.09.30",
+            "collectionVersion": args.release,
             "generatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "totalModules": len(modules),
             "totalEndpoints": total_endpoints,
