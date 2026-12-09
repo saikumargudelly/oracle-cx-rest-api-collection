@@ -74,20 +74,6 @@ python serve.py    # Windows
 
 ---
 
-## Release Monitoring & Cutting a Release
-
-- **Weekly Release Monitor ([`.github/workflows/release-watch.yml`](.github/workflows/release-watch.yml)):** Runs every Monday at `06:00 UTC` (and via `workflow_dispatch`) to check Oracle's public CX REST API documentation against `collectionVersion` in `docs/cx-collection.json`, opening a `release-alert` issue mentioning `@saikumargudelly` when a new release is detected.
-- **In-App Update Check:** Click **Check Updates** in the workbench header to query GitHub Releases on demand.
-- **Cut a Quarterly Release Tag:**
-  ```bash
-  python3 scripts/build_cx_collection.py
-  git add docs/cx-collection.json oracle-cx.postman_collection.json oracle-cx.postman_environment.json
-  git commit -m "chore: update CX collection to 26D"
-  git tag 26D && git push origin 26D
-  ```
-
----
-
 ## License & Disclaimer
 
 This project is licensed under the MIT License. Oracle and Oracle CX Sales & B2B Service are registered trademarks of Oracle Corporation. This repository is an independent community resource and is not affiliated with or endorsed by Oracle.
