@@ -118,6 +118,7 @@ jobs:
                 repo: context.repo.repo,
                 title,
                 body,
+                assignees: ['saikumargudelly'],
                 labels: ['release-alert']
               });
             }
